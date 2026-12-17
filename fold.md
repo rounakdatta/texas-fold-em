@@ -401,6 +401,32 @@ account_closed_at
 
 Also `data.usage[]` with per-FIP grouping `{fip_id, groups:[{amount_spent_this_cycle, credit_limit, account_ids[]}]}`.
 
+How a cycle behaves (watched over two months, Nov–Dec 2026):
+
+- A cycle keeps its `uuid`. It is created on a statement date (IST) as `cycle`
+  and becomes `previous_cycle` on the next one; then it is gone from the list.
+- `total_amount_due`, `minimum_amount_due` and `payment_due_date` are 0/null
+  until `statement_arrived`: fold reads them off the statement email, up to a
+  day and a half after `statement_date`. A statement for nothing arrives with
+  a total of 0, no due date and `paid: true`.
+- A bank sends a statement even for nothing, so a cycle that never gets one
+  means that fold no longer sees the card's mail. The account's
+  `email_last_synced_at` then stays where it was, and nothing else says so.
+- `reconciled_at` is when fold read the statement, seconds after
+  `statement_arrived_at`. It says nothing about the payment.
+- `is_manually_reconciled` was null on every cycle seen, those fold matched by
+  itself too. Presumably *Mark as paid* in the app sets it.
+- `paid` turns true, and `calculated_payment_due` 0, at the bank reading after
+  a payment fold recognises. It recognises the bill network's (BBPS), and then
+  sets `linked_cc_account_id_for_bill` (the card) on the bank's transaction. A
+  card paid from a UPI app is not linked: its bill stays unpaid, and
+  `amount_with_previous_outstanding` of the next cycle still has it.
+- Payments never show on the card's side: a card's INCOMING rows are refunds.
+- The banks are read once a day, about 08:30 IST (`last_fetched_at` in
+  `/v1/aa/data`), so a payment shows the next morning.
+- A few bank transactions are listed twice, with the same narration, up to 28
+  hours apart. `is_possible_duplicate` is set on one of the two, or on both.
+
 ### `GET /api/v3/users/{uid}/transactions` → `data`
 ```
 transactions[]:

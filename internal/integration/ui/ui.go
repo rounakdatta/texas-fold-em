@@ -243,6 +243,7 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 	mux.Handle("POST /api/engine/lookup", h.withAPI(h.handleCompareLookups))
 	mux.Handle("GET /api/engine/eval", h.withAPI(h.handleEvalStatus))
 	mux.Handle("POST /api/engine/eval", h.withAPI(h.handleEvalStart))
+	mux.Handle("GET /api/bills", h.withAPI(h.handleBills)) // bills.go
 	if h.auth == AuthModeCookie {
 		mux.HandleFunc("GET /login", h.handleLogin)
 	}

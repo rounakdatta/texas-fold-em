@@ -132,6 +132,12 @@ type Config struct {
 	// many cards one pass takes.
 	ResuggestEvery time.Duration // TEXAS_FOLDEM_RESUGGEST_EVERY  default 0 (off)
 	ResuggestLimit int           // TEXAS_FOLDEM_RESUGGEST_LIMIT  default 8
+
+	// BillsEvery is how often the credit cards' bills are looked at: what is
+	// due, and whether it was paid (package bills; GET /api/bills). fold
+	// reads the banks once a day, so this is how soon after that a payment
+	// is noticed. 0 disables it.
+	BillsEvery time.Duration // TEXAS_FOLDEM_BILLS_EVERY  default 0 (off)
 }
 
 // LoadConfig reads env vars and returns a validated Config. It never reads
@@ -174,6 +180,7 @@ func LoadConfig() (Config, error) {
 		LLMLookupModel:      envStr("TEXAS_FOLDEM_LLM_LOOKUP_MODEL", ""),
 		ResuggestEvery:      envDur("TEXAS_FOLDEM_RESUGGEST_EVERY", 0),
 		ResuggestLimit:      envInt("TEXAS_FOLDEM_RESUGGEST_LIMIT", 8),
+		BillsEvery:          envDur("TEXAS_FOLDEM_BILLS_EVERY", 0),
 	}
 
 	var problems []string

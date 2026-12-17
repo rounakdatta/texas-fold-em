@@ -35,6 +35,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/rounakdatta/texas-fold-em/internal/integration"
+	"github.com/rounakdatta/texas-fold-em/internal/integration/bills"
 	"github.com/rounakdatta/texas-fold-em/internal/integration/classifier"
 	"github.com/rounakdatta/texas-fold-em/internal/integration/cron"
 	"github.com/rounakdatta/texas-fold-em/internal/integration/feedback"
@@ -242,6 +243,7 @@ func run() error {
 			"periodic_sync_every", cfg.PeriodicSyncEvery,
 			"llm_reasoning_effort", cfg.LLMReasoningEffort,
 			"resuggest_every", cfg.ResuggestEvery,
+			"bills_every", cfg.BillsEvery,
 			"endpoints", []string{
 				"POST /admin/firefly/sync",
 				"POST /admin/firefly/accounts/sync",
@@ -270,6 +272,13 @@ func run() error {
 			go func() {
 				defer wg.Done()
 				cron.Resuggest(rootCtx, cls, cfg.ResuggestEvery, cfg.ResuggestLimit, intLog)
+			}()
+		}
+		if cfg.BillsEvery > 0 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				bills.NewSyncer(intDB.DB, foldClient, intLog).Run(rootCtx, cfg.BillsEvery)
 			}()
 		}
 	}
