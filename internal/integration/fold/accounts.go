@@ -37,9 +37,8 @@ const (
 )
 
 // ListCreditCardsResponse is the partial shape of
-// GET /api/v3/users/{uid}/credit-cards. We keep just enough fields to
-// build an Account; cycle/usage/payment metadata is dropped because
-// the classifier doesn't use it.
+// GET /api/v3/users/{uid}/credit-cards. An Account keeps just enough fields
+// for the classifier; the billing cycles are read by ListCards (cards.go).
 type ListCreditCardsResponse struct {
 	Data struct {
 		Accounts []json.RawMessage `json:"accounts"`
@@ -62,12 +61,9 @@ type ListBankAccountsResponse struct {
 // here, since a missing entry means the LLM silently falls back to
 // guessing.
 func (c *Client) ListAccounts(ctx context.Context) ([]Account, error) {
-	tok, err := c.tokens(ctx)
+	tok, err := c.userToken(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("fold: get access token: %w", err)
-	}
-	if tok.UserUUID == "" || tok.AccessToken == "" || tok.DeviceHash == "" {
-		return nil, fmt.Errorf("fold: incomplete access token bundle")
+		return nil, err
 	}
 
 	cards, err := c.listCreditCards(ctx, tok)

@@ -80,12 +80,9 @@ func (c *Client) ListTransactionsAfter(ctx context.Context, limit int, after str
 	if limit <= 0 {
 		return ListTransactionsResponse{}, errors.New("fold: limit must be positive")
 	}
-	tok, err := c.tokens(ctx)
+	tok, err := c.userToken(ctx)
 	if err != nil {
-		return ListTransactionsResponse{}, fmt.Errorf("fold: get access token: %w", err)
-	}
-	if tok.UserUUID == "" || tok.AccessToken == "" || tok.DeviceHash == "" {
-		return ListTransactionsResponse{}, errors.New("fold: incomplete access token bundle")
+		return ListTransactionsResponse{}, err
 	}
 
 	path := fmt.Sprintf("/v3/users/%s/transactions", url.PathEscape(tok.UserUUID))
@@ -100,6 +97,18 @@ func (c *Client) ListTransactionsAfter(ctx context.Context, limit int, after str
 		return ListTransactionsResponse{}, err
 	}
 	return resp, nil
+}
+
+// userToken is an access token good for a call about the user.
+func (c *Client) userToken(ctx context.Context) (AccessToken, error) {
+	tok, err := c.tokens(ctx)
+	if err != nil {
+		return AccessToken{}, fmt.Errorf("fold: get access token: %w", err)
+	}
+	if tok.UserUUID == "" || tok.AccessToken == "" || tok.DeviceHash == "" {
+		return AccessToken{}, errors.New("fold: incomplete access token bundle")
+	}
+	return tok, nil
 }
 
 // get is the single point through which all HTTP calls flow. Read-only

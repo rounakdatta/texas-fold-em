@@ -115,6 +115,45 @@ Three things that fall out of this design and are worth knowing:
   edited by hand — get a purchase proposed only when the match is that
   confident.
 
+## Bills
+
+With `TEXAS_FOLDEM_BILLS_EVERY` set (`15m`, say), each credit card's bills are
+kept too: what the statement asks for, by when, and whether it was paid.
+`GET /api/bills` lists them, for whatever reminds you to pay. Still to pay are
+the ones that are `due`, and the ones `unseen`: their statement never came.
+Banks send one even for nothing, so fold has lost sight of that card, and its
+bill is yours to look up.
+
+A bill opens when its statement reaches fold, and closes on proof:
+
+- the payments fold linked to the card since the statement cover it; or
+- exactly the bill, to the paisa, left one of your bank accounts since the
+  statement; or
+- you marked it as paid in fold's app; or
+- fold has it as paid, and knows of no payment that says otherwise.
+
+What the bank asks for is the bill less the refunds that have reached the card
+since, so paying that counts too.
+
+The second one matters: fold links what is paid through the bill network, and
+goes on counting a card paid from a UPI app as owed. Nothing weaker closes a
+bill:
+
+- a refund by itself;
+- an amount another card's bill asks for too;
+- a small or round amount, or a price (1,499), to someone who isn't a card;
+- a payment on the statement's own day, which the statement may have counted;
+- money that only went to another account of yours;
+- any payment at all while the statement is missing: what fold saw spent isn't
+  the bill.
+
+A payment that comes back within ten days opens its bill again, even one you
+marked as paid.
+
+fold reads the banks once a day, in the morning, so a payment shows the
+morning after. `payments_as_of` says how far that goes, and `as_of` when the
+bills were last looked at.
+
 ## The review UI
 
 `/` — the home screen — is where the transactions waiting for a human are decided,
@@ -281,6 +320,8 @@ extraEnv:
     value: "0"
   # - name: TEXAS_FOLDEM_RESUGGEST_LIMIT     # cards per pass; default 8
   #   value: "6"
+  - name: TEXAS_FOLDEM_BILLS_EVERY           # keep the cards' bills; 0 = off
+    value: "15m"
 ```
 
 How good are the suggestions? `POST /api/engine/eval` (from the UI, with
