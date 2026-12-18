@@ -128,7 +128,8 @@ A bill opens when its statement reaches fold, and closes on proof:
 
 - the payments fold linked to the card since the statement cover it; or
 - the bill left your bank accounts since the statement, at once or in two to
-  four parts, to the paisa or less than a rupee over (4,268 for 4,267.60); or
+  four instalments, to the paisa (to a card, less than a rupee over will do:
+  4,268 for 4,267.60); or
 - you marked it as paid in fold's app; or
 - fold has it as paid, and knows of no payment that says otherwise.
 
@@ -137,24 +138,32 @@ since, so paying that counts too.
 
 The second one matters: fold links what is paid through the bill network, and
 goes on counting a card paid from a UPI app as owed. A UPI app's payment says
-it paid a card, but not which, so it is this card's by its amount alone. Parts
-count once the last is in, if each went to a card (or to the card's own app,
-which has the card's name) and together they come to the bill. Until then the
-bill shows all of it as left: a part alone could be any card's.
+it paid a card, but not which, so it is this card's by its amount alone.
+Instalments count once the last is in: each went to a card (or to the card's
+own app, which has the card's name), they come to the bill, and the last is a
+particular amount, as what is left after round ones is (5,000, then 4,168.67).
+Until then the bill shows all of it as left: an instalment alone could be any
+card's. A round one can't say which card it paid, so it counts only before the
+last, and not if one as much to a card came back: a later one may be that one
+paid again, or another card's. So pay the round ones first, or mark the bill
+paid yourself. Still, a round payment to another card, or to one fold doesn't
+know, made before the last looks just like this card's, and counts as one.
 
 Paying more counts only when fold linked the payment to the card. A round
 amount a little over the bill (4,300 for 4,268) is just what a part of another
-card's payment looks like, so mark that one paid yourself.
+card's payment looks like, so mark that one paid yourself. A whole amount
+just over a bill with paise counts only if it went to a card: anyone may be
+paid 12,506.
 
 Nothing weaker closes a bill:
 
 - a refund by itself;
-- an amount another card's bill asks for too, or parts that are, or that come
-  to it;
+- an amount another card's bill asks for too, or instalments that are, or that
+  come to it;
 - a small or round amount, or a price (1,499), to someone who isn't a card;
-- parts that come to a round amount or a price, or one to someone who isn't a
-  card; or parts from among more than eight payments to cards, as some would
-  add up to the bill by chance;
+- instalments whose last is round or a price, or one to someone who isn't a
+  card; or from among more than eight payments to cards, as some would add up
+  to the bill by chance;
 - a payment on the statement's own day, which the statement may have counted;
 - money that only went to another account of yours;
 - any payment at all while the statement is missing: what fold saw spent isn't

@@ -404,6 +404,30 @@ func TestSync_CardNames(t *testing.T) {
 	}
 }
 
+// A payment in the card's own app carries the card's name as fold has it: not
+// the one its owner gave it, which may be a shop's.
+func TestSync_TheCardsOwnApp(t *testing.T) {
+	may := arrived("may", "2026-05-22", "2026-06-11", 4310.5)
+	to := func(id, at string, rupees float64, payee string) string {
+		return strings.Replace(debit(id, at, rupees, "UPI-"+strings.ToUpper(payee)+"-PAY@BANK-BANK0000001-112233445599-PAY"), "google india digital", payee, 1)
+	}
+	for _, c := range []struct {
+		name, nickname, payee string
+		want                  bills.Status
+	}{
+		{"paid in instalments in its own app", "", "Kestrel Sky Cards", bills.Paid},
+		{"one its owner named", "Wren", "Kestrel Sky Cards", bills.Paid},
+		{"at a shop with the name its owner gave it", "Wren", "Wren Stores", bills.Due},
+	} {
+		r := newRig(t)
+		r.fold.cards = strings.Replace(cardJSON("c1", "Sky", "null", may), `"nickname":null`, fmt.Sprintf(`"nickname":%q`, c.nickname), 1)
+		r.fold.txns = []string{to("b", "2026-06-06T16:00:00Z", 2310.5, c.payee), to("a", "2026-06-05T12:30:00Z", 2000, c.payee)}
+		if b := r.look(t, "2026-06-08T09:00:00Z").Bills[0]; b.Status != c.want {
+			t.Errorf("%s: %v, want %v", c.name, b.Status, c.want)
+		}
+	}
+}
+
 // No statement comes for a card that is closed, or gone from fold: that is
 // nothing to look up. For one in use it is, spent on or not.
 func TestSync_ACardNoLongerUsed(t *testing.T) {
