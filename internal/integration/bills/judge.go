@@ -19,8 +19,9 @@
 // card's own app has its name), so it is this card's by its amount alone. One
 // payment counts if it went to a card, or its amount is too particular to be
 // anything but the bill; parts, if each went to a card and together they come
-// to an amount that particular. Neither the parts nor what they come to may be
-// what another card's bill asked for.
+// to an amount that particular, from no more than eight that could be parts.
+// Neither the parts nor what they come to may be what another card's bill
+// asked for.
 //
 // Paying more counts only when fold linked the payment to the card. A round
 // amount a little over the bill is just what a part of another card's payment
@@ -276,17 +277,21 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 		}
 	}
 	// Or in parts: payments to a card that come to a particular amount together.
+	// Among more than a few, some would come to it by chance.
 	for _, j := range js {
 		if covered(j.Bill) {
 			continue
 		}
 		var pool []move
 		for _, m := range moves {
-			if m.card == "" && j.counts(m) && toCard(m, j.Bill) && !asks(j.Bill, m.paise, m.at) {
+			if m.card == "" && m.paise < j.Paise && j.counts(m) && toCard(m, j.Bill) && !asks(j.Bill, m.paise, m.at) {
 				pool = append(pool, m)
 			}
 		}
-		for _, m := range parts(pool, j.Paise+99, func(sum int64, by time.Time) bool {
+		if len(pool) > 8 {
+			continue
+		}
+		for _, m := range parts(pool, func(sum int64, by time.Time) bool {
 			return telling(sum) && j.fits(sum, by) && !asks(j.Bill, sum, by)
 		}) {
 			take(j.Bill, m)
@@ -340,9 +345,8 @@ func asked(moves []move, b *Bill, of, paise int64, by time.Time) bool {
 func settles(paid, owed int64) bool { return owed > 0 && paid >= owed && paid-owed < 100 }
 
 // parts finds the fewest payments, two to four, that pay a bill together, and
-// of as many the soonest done; none if none do. Together they come to no more
-// than most.
-func parts(pool []move, most int64, pay func(sum int64, by time.Time) bool) []move {
+// of as many the soonest done; none if none do.
+func parts(pool []move, pay func(sum int64, by time.Time) bool) []move {
 	var best, set []move
 	var try func(from int, sum int64)
 	try = func(from int, sum int64) {
@@ -350,11 +354,9 @@ func parts(pool []move, most int64, pay func(sum int64, by time.Time) bool) []mo
 			best = slices.Clone(set)
 		}
 		for i := from; i < len(pool) && len(set) < 4; i++ {
-			if sum+pool[i].paise <= most {
-				set = append(set, pool[i])
-				try(i+1, sum+pool[i].paise)
-				set = set[:len(set)-1]
-			}
+			set = append(set, pool[i])
+			try(i+1, sum+pool[i].paise)
+			set = set[:len(set)-1]
 		}
 	}
 	try(0, 0)

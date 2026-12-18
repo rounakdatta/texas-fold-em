@@ -153,7 +153,8 @@ Nothing weaker closes a bill:
   to it;
 - a small or round amount, or a price (1,499), to someone who isn't a card;
 - parts that come to a round amount or a price, or one to someone who isn't a
-  card;
+  card; or parts from among more than eight payments to cards, as some would
+  add up to the bill by chance;
 - a payment on the statement's own day, which the statement may have counted;
 - money that only went to another account of yours;
 - any payment at all while the statement is missing: what fold saw spent isn't
