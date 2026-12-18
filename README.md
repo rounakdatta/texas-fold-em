@@ -128,7 +128,7 @@ A bill opens when its statement reaches fold, and closes on proof:
 
 - the payments fold linked to the card since the statement cover it; or
 - the bill left your bank accounts since the statement, at once or in two to
-  four instalments, to the paisa (to a card, less than a rupee over will do:
+  four instalments, to the paisa (to a card, its paise rounded up will do:
   4,268 for 4,267.60); or
 - you marked it as paid in fold's app; or
 - fold has it as paid, and knows of no payment that says otherwise.
@@ -140,20 +140,23 @@ The second one matters: fold links what is paid through the bill network, and
 goes on counting a card paid from a UPI app as owed. A UPI app's payment says
 it paid a card, but not which, so it is this card's by its amount alone.
 Instalments count once the last is in: each went to a card (or to the card's
-own app, which has the card's name), they come to the bill, and the last is a
-particular amount, as what is left after round ones is (5,000, then 4,168.67).
+own app, known by fold's name for the card, never the one you gave it), they
+come to the bill, and the last is a particular amount, as what is left after
+round ones is (5,000, then 4,168.67).
 Until then the bill shows all of it as left: an instalment alone could be any
 card's. A round one can't say which card it paid, so it counts only before the
 last, and not if one as much to a card came back: a later one may be that one
 paid again, or another card's. So pay the round ones first, or mark the bill
 paid yourself. Still, a round payment to another card, or to one fold doesn't
-know, made before the last looks just like this card's, and counts as one.
+know, made before the last looks just like this card's, and counts as one. So
+does one to anyone named like a card that fold names with one word (a card
+from a company that is its own bank).
 
-Paying more counts only when fold linked the payment to the card. A round
-amount a little over the bill (4,300 for 4,268) is just what a part of another
-card's payment looks like, so mark that one paid yourself. A whole amount
-just over a bill with paise counts only if it went to a card: anyone may be
-paid 12,506.
+Paying more counts when fold linked the payment to the card. Otherwise only
+the bill with its paise rounded up does, paid to a card (anyone may be paid
+12,506), and not to a round hundred: 1,500 for 1,499.78 is just what an
+instalment to another card looks like. When you paid more than that (4,300
+for 4,268), mark the bill paid yourself.
 
 Nothing weaker closes a bill:
 
