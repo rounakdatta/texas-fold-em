@@ -161,8 +161,8 @@ for 4,268), mark the bill paid yourself.
 Nothing weaker closes a bill:
 
 - a refund by itself;
-- an amount another card's bill asks for too, or instalments that are, or that
-  come to it;
+- an amount another card's bill asks for too, even with its paise rounded up,
+  or instalments that are, or that come to it;
 - a small or round amount, or a price (1,499), to someone who isn't a card;
 - instalments whose last is round or a price, or one to someone who isn't a
   card; or from among more than eight payments to cards, as some would add up
@@ -175,7 +175,10 @@ Nothing weaker closes a bill:
 A payment that comes back within ten days opens its bill again, even one you
 marked as paid. For a bill that only your word or fold's says is paid, any
 payment to a card since its statement that comes back does: it may have been
-that bill's.
+that bill's. Your word stands again once as much is paid to a card in its
+place, if no other bill explains that payment. One that comes back after the
+card's next statement counted it leaves the bill owing that much, and only a
+payment of that much pays it.
 
 fold reads the banks once a day, in the morning, so a payment shows the
 morning after. `payments_as_of` says how far that goes, and `as_of` when the

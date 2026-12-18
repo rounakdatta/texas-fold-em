@@ -24,7 +24,7 @@
 // round one, which can't say whose it was, only before it, and not if one as
 // much to a card came back. And only from among no more than eight that could
 // be instalments. Neither an instalment nor what they come to may be what
-// another card's bill asked for.
+// another card's bill asked for, even with its paise rounded up.
 //
 // Paying more counts when fold linked the payment to the card. Otherwise only
 // the paise rounded up do, to a card (anyone may be paid a whole amount), and
@@ -32,10 +32,10 @@
 // looks like.
 //
 // What proves nothing: a refund by itself (a released card hold looks the
-// same); an amount another card's bill asks for too; a small or round one, or
-// a price, to someone who isn't a card; a payment on the statement's own day,
-// which the statement may have counted; and one that came back, or only went to
-// another account of one's own.
+// same); an amount another card's bill asks for too, or that rounded up; a
+// small or round one, or a price, to someone who isn't a card; a payment on the
+// statement's own day, which the statement may have counted; and one that came
+// back, or only went to another account of one's own.
 //
 // A statement that never comes says nothing either: banks send one even for
 // nothing, so it means that fold has lost sight of the card. What it saw spent
@@ -168,14 +168,13 @@ type move struct {
 // judging is an open bill, and what it takes to judge it.
 type judging struct {
 	*Bill
-	next    *Bill                                         // the card's next statement
-	counts  func(move) bool                               // a payment that may have paid it
-	rest    func(paise int64, up bool, by time.Time) bool // what was left after fold's links, by then
-	whole   func(paise int64, up bool, by time.Time) bool // all of it
-	twin    func(move) bool                               // a round payment, one as much to a card came back
-	bounced func(move) bool                               // a payment of it that came back
-	lost    func(move) bool                               // one to a card that came back
-	linked  bool
+	next   *Bill                                         // the card's next statement
+	counts func(move) bool                               // a payment that may have paid it
+	rest   func(paise int64, up bool, by time.Time) bool // what was left after fold's links, by then
+	whole  func(paise int64, up bool, by time.Time) bool // all of it
+	twin   func(move) bool                               // a round payment, one as much to a card came back
+	doubt  func(move) bool                               // one that came back, which may have been the bill's
+	linked bool
 }
 
 // judge settles where each bill stands. bills and moves come oldest first;
@@ -221,14 +220,30 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 			taken[m.uuid] = true
 			b.Payments = append(b.Payments, Payment{UUID: m.uuid, On: m.at.In(ist).Format(time.DateOnly), Paise: m.paise, To: m.to})
 		}
+		// asks: another card's bill asked for about as much by then: all of it,
+		// or what the payments fold linked to it left (once taken, below).
+		left := map[*Bill]int64{}
+		asks := func(b *Bill, paise int64, by time.Time) bool {
+			return slices.ContainsFunc(bills, func(o *Bill) bool {
+				age := by.Sub(o.since())
+				return o.CardID != b.CardID && age >= 0 && age < giveUp &&
+					(near(moves, o, o.Paise, paise, by) || near(moves, o, left[o], paise, by))
+			})
+		}
+		claimed := map[string]bool{} // what a bill would have taken, had none come back
+		for _, ps := range would {
+			for _, p := range ps {
+				claimed[p.UUID] = true
+			}
+		}
 		var js []judging
 		for _, b := range open {
 			b.Payments = nil
 			cameBack := func(m move) bool { return !gone[m.uuid].IsZero() && !own[m.uuid] && !m.at.Before(b.since()) }
-			// bounced: fold linked it to the card, it was the bill's amount, or the
-			// bill would have taken it.
+			// bounced: fold linked it to the card, it was about the bill's amount,
+			// or the bill would have taken it.
 			bounced := func(m move) bool {
-				return cameBack(m) && (m.card == b.CardID || m.card == "" && asked(moves, b, b.Paise, m.paise, true, m.at) ||
+				return cameBack(m) && (m.card == b.CardID || m.card == "" && near(moves, b, b.Paise, m.paise, m.at) ||
 					slices.ContainsFunc(would[b], func(p Payment) bool { return p.UUID == m.uuid }))
 			}
 			// lost: it may have been a part of this bill, or another card's.
@@ -237,20 +252,37 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 				return !telling(m.paise) && slices.ContainsFunc(moves, func(o move) bool { return o.paise == m.paise && lost(o) })
 			}
 			// The card's next statement asks for whatever is unpaid by then. Not for
-			// a payment of this bill that it counted, which came back later.
-			var next *Bill
+			// a payment of this bill that it counted, which came back later: from
+			// then on, the bill asks for that alone.
+			var next, first *Bill
+			straddles := func(m move, o *Bill) bool {
+				return bounced(m) && m.at.Before(o.since()) && gone[m.uuid].After(o.since())
+			}
 			for _, o := range bills {
-				if next == nil && o.CardID == b.CardID && o.in() && o.StatementDate > b.StatementDate &&
-					!slices.ContainsFunc(moves, func(m move) bool {
-						return bounced(m) && m.at.Before(o.since()) && gone[m.uuid].After(o.since())
-					}) {
-					next = o
+				if o.CardID == b.CardID && o.in() && o.StatementDate > b.StatementDate {
+					if first == nil {
+						first = o
+					}
+					if next == nil && !slices.ContainsFunc(moves, func(m move) bool { return straddles(m, o) }) {
+						next = o
+					}
 				}
 			}
-			// counts: a payment that stands, made between the two.
+			// counts: a payment that stands, made between the two (after the first,
+			// one as much as what came back).
 			counts := func(m move) bool {
 				return b.in() && m.bank && m.out && gone[m.uuid].IsZero() && !own[m.uuid] &&
-					!m.at.Before(b.since()) && (next == nil || m.at.Before(next.since()))
+					!m.at.Before(b.since()) && (next == nil || m.at.Before(next.since())) &&
+					(first == next || m.at.Before(first.since()) || slices.ContainsFunc(moves, func(o move) bool {
+						return o.paise == m.paise && straddles(o, first)
+					}))
+			}
+			// doubt: unless as much went to a card in its place, which no bill would
+			// have taken and no other card's bill asks for.
+			doubt := func(m move) bool {
+				return (bounced(m) || lost(m)) && !slices.ContainsFunc(moves, func(o move) bool {
+					return o.paise == m.paise && o.card == "" && toCard(o, b) && counts(o) && !claimed[o.uuid] && !asks(b, o.paise, o.at)
+				})
 			}
 
 			for _, m := range moves {
@@ -265,12 +297,9 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 			})
 			rest := func(paise int64, up bool, by time.Time) bool { return asked(moves, b, b.Left(), paise, up, by) }
 			whole := func(paise int64, up bool, by time.Time) bool { return asked(moves, b, b.Paise, paise, up, by) }
-			js = append(js, judging{b, next, counts, rest, whole, twin, bounced, lost, linked})
+			js = append(js, judging{b, next, counts, rest, whole, twin, doubt, linked})
 		}
 
-		// asks: another card's bill asked for as much by then: of all of it, or
-		// of what the payments fold linked to it left.
-		left := map[*Bill]int64{}
 		for _, o := range bills {
 			left[o] = o.Paise
 			for _, p := range o.Payments {
@@ -279,20 +308,13 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 				}
 			}
 		}
-		asks := func(b *Bill, paise int64, by time.Time) bool {
-			return slices.ContainsFunc(bills, func(o *Bill) bool {
-				age := by.Sub(o.since())
-				return o.CardID != b.CardID && age >= 0 && age < giveUp &&
-					(asked(moves, o, o.Paise, paise, true, by) || asked(moves, o, left[o], paise, true, by))
-			})
-		}
 		// Then what was left, paid at once: to a card, or so particular an
 		// amount that it can only be the bill. A round one only as all of it,
 		// and only a card's with the paise rounded up.
 		for _, j := range js {
 			if i := slices.IndexFunc(moves, func(m move) bool {
 				card := toCard(m, j.Bill)
-				return m.card == "" && !taken[m.uuid] && j.counts(m) && !asks(j.Bill, m.paise, m.at) && !j.twin(m) &&
+				return m.card == "" && !taken[m.uuid] && j.counts(m) && !asks(j.Bill, m.paise, m.at) &&
 					(card || telling(m.paise)) && (j.whole(m.paise, card, m.at) || telling(m.paise) && j.rest(m.paise, card, m.at))
 			}); i >= 0 {
 				take(j.Bill, moves[i])
@@ -330,8 +352,9 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 		}
 		return js
 	}
-	// A payment of a bill that came back after the card's next statement had
-	// counted it keeps that statement from speaking for the bill.
+	// Which payments were a bill's, had none come back: one of those that came
+	// back after the card's next statement had counted it leaves the bill owing
+	// that much, past that statement.
 	would := map[*Bill][]Payment{}
 	for _, j := range match(nil, nil) {
 		would[j.Bill] = j.Payments
@@ -345,7 +368,7 @@ func judge(bills []*Bill, moves []move, now time.Time) {
 			for _, p := range b.Payments {
 				b.PaidOn = max(b.PaidOn, p.On)
 			}
-		case (b.Cycle.MarkedPaid || b.calledPaid() && !j.linked) && !slices.ContainsFunc(moves, func(m move) bool { return j.bounced(m) || j.lost(m) }):
+		case (b.Cycle.MarkedPaid || b.calledPaid() && !j.linked) && !slices.ContainsFunc(moves, j.doubt):
 			b.Status, b.PaidOn = Paid, cmp.Or(b.PaidOn, dateOf(b.Cycle.UpdatedAt))
 		default:
 			b.PaidOn = ""
@@ -375,19 +398,28 @@ func refunds(moves []move, b *Bill, by time.Time) []int64 {
 }
 
 // asked: paise is what the bank asked for by then, of a bill of so much (that
-// less the refunds since); or, up, that with its paise rounded up.
+// less the refunds since); or, up, that with its paise rounded up, though not
+// to a round hundred: 1,500 a few paise over a bill is just what an instalment
+// to another card looks like.
 func asked(moves []move, b *Bill, of, paise int64, up bool, by time.Time) bool {
 	return slices.ContainsFunc(refunds(moves, b, by), func(back int64) bool {
 		owed := of - back
-		return paise == owed || up && roundsUp(paise, owed)
+		return paise == owed || up && roundsUp(paise, owed) && paise%10000 != 0
 	})
 }
 
-// roundsUp: paid is owed with its paise rounded up (4,268 for 4,267.60). Not
-// to a round hundred: 1,500 a few paise over a bill is just what an instalment
-// to another card looks like.
+// near: as asked, with the paise rounded up to anything: what may have paid
+// the bill, though it can't close it.
+func near(moves []move, b *Bill, of, paise int64, by time.Time) bool {
+	return slices.ContainsFunc(refunds(moves, b, by), func(back int64) bool {
+		owed := of - back
+		return paise == owed || roundsUp(paise, owed)
+	})
+}
+
+// roundsUp: paid is owed with its paise rounded up (4,268 for 4,267.60).
 func roundsUp(paid, owed int64) bool {
-	return paid%100 == 0 && paid%10000 != 0 && paid > owed && paid-owed < 100
+	return paid%100 == 0 && paid > owed && paid-owed < 100
 }
 
 // parts finds the fewest payments, two to four, that pay a bill together, and

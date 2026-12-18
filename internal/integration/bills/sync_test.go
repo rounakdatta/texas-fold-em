@@ -428,6 +428,32 @@ func TestSync_TheCardsOwnApp(t *testing.T) {
 	}
 }
 
+// A part paid before June's statement comes back after it, so June's doesn't
+// ask for it; then June is paid through the bill network. That pays June, not
+// May, which is owed the part, look after look.
+func TestSync_APartCameBackAndTheNextWasPaid(t *testing.T) {
+	r := newRig(t)
+	may, jun := arrived("may", "2026-05-22", "2026-06-11", 4268), arrived("jun", "2026-06-22", "2026-07-11", 6468)
+	part := debit("p1", "2026-06-19T04:30:00Z", 2000, "UPI-GOOGLE INDIA DIGITAL-GPAY-CREDITCARD@BANK-BANK0000001-112233445566-UPI")
+	rest := debit("p2", "2026-06-20T04:30:00Z", 2268, "UPI-GOOGLE INDIA DIGITAL-***********CARD@BANK-BANK0000001-112233445577-UPI")
+	back := strings.Replace(strings.Replace(debit("r1", "2026-06-24T04:30:00Z", 2000, "REV-UPI-112233445566-UPI"), "OUTGOING", "INCOMING", 1), `"merchant":{"name":"google india digital"},`, "", 1)
+	auto := strings.Replace(debit("a1", "2026-07-05T04:30:00Z", 6468, "BBPS-KESTREL CARD-998877665544"), `"linked_cc_account_id_for_bill":null`, `"linked_cc_account_id_for_bill":"c1"`, 1)
+
+	r.fold.cards, r.fold.txns = cardJSON("c1", "Sky", jun, may), []string{back, rest, part}
+	l := r.look(t, "2026-06-25T03:30:00Z")
+	if m, j := only(t, l, "may"), only(t, l, "jun"); m.Status != bills.Due || j.Status != bills.Due {
+		t.Errorf("25 Jun: may %v, jun %v; want due, due", m.Status, j.Status)
+	}
+	r.fold.cards = cardJSON("c1", "Sky", running("jul", "2026-07-22", 1500), jun)
+	r.fold.txns = append([]string{auto}, r.fold.txns...)
+	for _, now := range []string{"2026-07-06T03:30:00Z", "2026-07-06T03:45:00Z", "2026-07-20T03:30:00Z"} {
+		l = r.look(t, now)
+		if m, j := only(t, l, "may"), only(t, l, "jun"); m.Status != bills.Due || j.Status != bills.Paid {
+			t.Errorf("%s: may %v %v, jun %v; want due, paid", now, m.Status, m.Payments, j.Status)
+		}
+	}
+}
+
 // No statement comes for a card that is closed, or gone from fold: that is
 // nothing to look up. For one in use it is, spent on or not.
 func TestSync_ACardNoLongerUsed(t *testing.T) {
