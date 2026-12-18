@@ -175,10 +175,10 @@ Nothing weaker closes a bill:
 A payment that comes back within ten days opens its bill again, even one you
 marked as paid. For a bill that only your word or fold's says is paid, any
 payment to a card since its statement that comes back does: it may have been
-that bill's. Your word stands again once as much is paid to a card in its
-place, if no other bill explains that payment. One that comes back after the
-card's next statement counted it leaves the bill owing that much, and only a
-payment of that much pays it.
+that bill's. Then only payments close it, as above: as much paid again to a
+card may be another card's. One that comes back after the card's next
+statement counted it leaves the bill owing that much again, paid by no more
+than that (of fold's links, only one just as much).
 
 fold reads the banks once a day, in the morning, so a payment shows the
 morning after. `payments_as_of` says how far that goes, and `as_of` when the
