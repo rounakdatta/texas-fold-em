@@ -132,6 +132,54 @@ func TestJudge(t *testing.T) {
 		{"the minimum, then all of it from an app", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(linked("2 Jun 10:00", 200, "kestrel"), paid("5 Jun 10:00", 4268, gpay)), want(Paid)},
 		{"linked to another card", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(linked("5 Jun 10:00", 4268, "heron")), want(Due)},
 
+		{"in two parts, from an app", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Paid)},
+		{"in three", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("25 May 10:00", 1000, gpay), paid("2 Jun 10:00", 1000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Paid)},
+		{"the first part so far", "3 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("2 Jun 10:00", 2000, gpay)), want(Due)},
+		{"parts that come short", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2000, masked)), want(Due)},
+		{"a part to someone who isn't a card", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, person)), want(Due)},
+		{"a part from before the statement", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("21 May 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Due)},
+		{"the minimum, then all of it in parts", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(linked("2 Jun 10:00", 200, "kestrel"), paid("3 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Paid)},
+		{"fold linked a part, the rest in parts", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(linked("2 Jun 10:00", 268, "kestrel"), paid("3 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2000, masked)), want(Paid)},
+		{"a part fold linked to another card", "6 Jun 09:00", bills(bill("kestrel", may, 4268)),
+			moves(func() move { m := paid("2 Jun 10:00", 2000, gpay); m.card = "heron"; return m }(), paid("5 Jun 10:00", 2268, masked)), want(Due)},
+		{"a part that came back", "8 Jun 09:00", bills(bill("kestrel", may, 4268)),
+			moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked), came("7 Jun 10:00", 2000, "REV-UPI-112233445566-UPI")), want(Due)},
+
+		{"rounded up to the rupee", "6 Jun 09:00", bills(bill("kestrel", may, 4267.6)), moves(paid("5 Jun 10:00", 4268, gpay)), want(Paid)},
+		{"to the hundred", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("5 Jun 10:00", 4300, gpay)), want(Paid)},
+		{"to the thousand", "6 Jun 09:00", bills(bill("kestrel", may, 19268)), moves(paid("5 Jun 10:00", 20000, gpay)), want(Paid)},
+		{"to the ten thousand", "6 Jun 09:00", bills(bill("kestrel", may, 186432.7)), moves(paid("5 Jun 10:00", 190000, gpay)), want(Paid)},
+		{"rounded up too far", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("5 Jun 10:00", 5000, gpay)), want(Due)},
+		{"a twentieth over, and no more", "6 Jun 09:00", bills(bill("kestrel", may, 9600)), moves(paid("5 Jun 10:00", 10000, gpay)), want(Paid)},
+		{"a little more than that", "6 Jun 09:00", bills(bill("kestrel", may, 9400)), moves(paid("5 Jun 10:00", 10000, gpay)), want(Due)},
+		{"over, but not rounded up", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("5 Jun 10:00", 4290, gpay)), want(Due)},
+		{"in parts, rounded up", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2300, masked)), want(Paid)},
+		{"what fold linked, and the rest rounded up", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(linked("2 Jun 10:00", 200, "kestrel"), paid("5 Jun 10:00", 4100, gpay)), want(Paid)},
+		{"less a refund, rounded up", "6 Jun 09:00", bills(bill("kestrel", may, 20450.35)), moves(refund("25 May 10:00", 1250, "kestrel"), paid("5 Jun 10:00", 19300, gpay)), want(Paid)},
+		{"rounded up, to someone who isn't a card", "6 Jun 09:00", bills(bill("kestrel", may, 4268)), moves(paid("5 Jun 10:00", 4300, "NEFT DR-SOME AGGREGATOR")), want(Due)},
+
+		{"parts that would pay another card's bill as well", "6 Jun 09:00", bills(bill("kestrel", may, 4268), bill("heron", "2026-05-25", 4268)),
+			moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Due, Due)},
+		{"or rounded up, another card's", "6 Jun 09:00", bills(bill("kestrel", may, 4268), bill("heron", "2026-05-25", 4250.5)), moves(paid("5 Jun 10:00", 4300, gpay)), want(Due, Due)},
+		{"rounded up, while another card's statement isn't in", "28 May 09:00", bills(bill("kestrel", may, 4268), waiting("heron", "2026-05-25", 4250.5)),
+			moves(paid("27 May 10:00", 4300, gpay)), want(Paid, Upcoming)},
+		{"a part that is another card's bill rounded up", "6 Jun 09:00", bills(bill("kestrel", may, 4268), bill("heron", "2026-05-25", 1980)),
+			moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Due, Paid)},
+		{"rounded up, before another card asked for as much", "6 Jun 09:00", bills(bill("kestrel", may, 4268), bill("heron", "2026-05-25", 4300)),
+			moves(paid("24 May 10:00", 4300, gpay)), want(Paid, Due)},
+		{"rounded up, as another card's bill was months ago", "6 Jun 09:00", bills(bill("heron", "2026-03-10", 4250.5), bill("kestrel", may, 4268)),
+			moves(paid("5 Jun 10:00", 4300, gpay)), want(Due, Paid)},
+		{"another card's exact bill before this one's rounded up", "6 Jun 09:00", bills(bill("kestrel", may, 4268), bill("heron", "2026-05-25", 4300)),
+			moves(paid("5 Jun 10:00", 4300, gpay)), want(Due, Paid)},
+		{"a part that is another card's bill", "6 Jun 09:00", bills(bill("kestrel", may, 4268), bill("heron", "2026-05-25", 2000)),
+			moves(paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 10:00", 2268, masked)), want(Due, Paid)},
+		{"two cards, each in parts", "6 Jun 09:00", bills(bill("kestrel", may, 14830), bill("heron", "2026-05-25", 27615.4)),
+			moves(paid("2 Jun 10:00", 10000, gpay), paid("2 Jun 10:05", 20000, gpay), paid("5 Jun 10:00", 4830, masked), paid("5 Jun 10:05", 7615.4, masked)), want(Paid, Paid)},
+		{"one card in parts, the other paid", "6 Jun 09:00", bills(bill("kestrel", may, 14830), bill("heron", "2026-05-25", 10000)),
+			moves(paid("2 Jun 10:00", 10000, gpay), paid("2 Jun 10:05", 10000, gpay), paid("5 Jun 10:00", 4830, masked)), want(Paid, Paid)},
+		{"the other card paid in parts first", "6 Jun 09:00", bills(bill("kestrel", may, 6000), bill("heron", "2026-05-25", 9000)),
+			moves(paid("27 May 10:00", 6000, gpay), paid("2 Jun 10:00", 3000, gpay)), want(Paid, Due)},
+
 		{"fold's word", "11 Jun 09:00", bills(told("kestrel", may, 4268, 0)), nil, want(Paid)},
 		{"nothing left, but not called paid", "11 Jun 09:00", bills(func() *Bill { b := told("kestrel", may, 4268, 0); b.Cycle.Paid = false; return b }()), nil, want(Due)},
 		{"called paid before its statement", "20 May 09:00", bills(func() *Bill { b := waiting("kestrel", may, 4268); b.Cycle.Paid = true; return b }()), nil, want(Upcoming)},
@@ -310,6 +358,80 @@ func TestJudge_SaysWhatPaidIt(t *testing.T) {
 	judge([]*Bill{short}, []move{most}, at("6 Jun 09:00"))
 	if judge([]*Bill{short}, []move{most, refund("8 Jun 10:00", 268, "kestrel")}, at("9 Jun 09:00")); short.Status != Paid {
 		t.Errorf("a refund made up the rest: %v", short.Status)
+	}
+}
+
+// A bill paid in parts says so once the last part is in; a part alone takes
+// nothing off it, as it could be another card's.
+func TestJudge_PaidInParts(t *testing.T) {
+	b := bill("kestrel", "2026-05-22", 4268)
+	parts := []move{paid("1 Jun 10:00", 1000, gpay), paid("1 Jun 10:05", 1000, gpay), paid("2 Jun 10:00", 2000, gpay), paid("5 Jun 23:50", 2268, masked)}
+	judge([]*Bill{b}, parts[:3], at("3 Jun 09:00"))
+	if b.Status != Due || b.Left() != 4268_00 || len(b.Payments) != 0 {
+		t.Errorf("before the last part: %v, left %d, %v", b.Status, b.Left(), b.Payments)
+	}
+	judge([]*Bill{b}, parts, at("6 Jun 09:00"))
+	if b.Status != Paid || b.PaidOn != "2026-06-05" || len(b.Payments) != 2 || b.Payments[0].Paise != 2000_00 {
+		t.Errorf("the fewest parts that pay it: %v on %q, %v", b.Status, b.PaidOn, b.Payments)
+	}
+	soon := bill("kestrel", "2026-05-22", 4268)
+	judge([]*Bill{soon}, []move{paid("1 Jun 10:00", 2000, gpay), paid("2 Jun 10:00", 2268, gpay), paid("3 Jun 10:00", 2000, masked)}, at("6 Jun 09:00"))
+	if soon.PaidOn != "2026-06-02" {
+		t.Errorf("of as many parts, the soonest done: paid on %q", soon.PaidOn)
+	}
+	twice := bill("kestrel", "2026-05-22", 4268)
+	judge([]*Bill{twice}, []move{paid("5 Jun 10:00", 4268, gpay), paid("6 Jun 10:00", 4268, masked)}, at("7 Jun 09:00"))
+	if twice.PaidOn != "2026-06-05" || len(twice.Payments) != 1 {
+		t.Errorf("paid twice, the first paid it: on %q, %v", twice.PaidOn, twice.Payments)
+	}
+
+	up := bill("kestrel", "2026-05-22", 4267.6)
+	judge([]*Bill{up}, []move{paid("5 Jun 10:00", 4268, gpay)}, at("6 Jun 09:00"))
+	if up.Status != Paid || up.Left() != -40 {
+		t.Errorf("rounded up: %v, left %d", up.Status, up.Left())
+	}
+	up.StatusAt = at("6 Jun 09:00")
+	if judge([]*Bill{up}, []move{paid("5 Jun 10:00", 4268, gpay)}, at("7 Jun 09:00")); up.Status != Paid || len(up.Payments) != 1 {
+		t.Errorf("rounded up, the next look: %v, %v", up.Status, up.Payments)
+	}
+}
+
+// A payee that only this card's bills were paid to before is paid this card
+// too, as a UPI app's credit card is paid some card.
+func TestJudge_WhereItWasPaidBefore(t *testing.T) {
+	to := func(when string, rupees float64) move {
+		m := paid(when, rupees, "UPI-KESTREL CARDS-PAY@BANK-BANK0000001-112233445599-PAY")
+		m.to = "KESTREL CARDS"
+		return m
+	}
+	last := func(card, payee string) *Bill {
+		b := bill(card, "2026-04-22", 3150.4)
+		b.Status, b.StatusAt = Paid, at("12 May 09:00")
+		b.Payments = []Payment{{UUID: "p " + card, On: "2026-05-11", Paise: 3150_40, To: payee}}
+		return b
+	}
+	for _, c := range []struct {
+		name   string
+		before []*Bill
+		want   Status
+	}{
+		{"its own", []*Bill{last("kestrel", "KESTREL CARDS")}, Paid},
+		{"another card's", []*Bill{last("heron", "KESTREL CARDS")}, Due},
+		{"both cards'", []*Bill{last("kestrel", "KESTREL CARDS"), last("heron", "Kestrel Cards")}, Due},
+		{"both cards', the other's first", []*Bill{last("heron", "KESTREL CARDS"), last("kestrel", "KESTREL CARDS")}, Due},
+		{"nobody's yet", nil, Due},
+	} {
+		b := bill("kestrel", "2026-05-22", 4268)
+		judge(append(c.before, b), []move{to("2 Jun 10:00", 2000), to("5 Jun 10:00", 2300)}, at("6 Jun 09:00"))
+		if b.Status != c.want {
+			t.Errorf("paid in parts to where %s bills were paid: %v, want %v", c.name, b.Status, c.want)
+		}
+	}
+
+	b := bill("kestrel", "2026-05-22", 4268) // fold has no name for the payee
+	judge([]*Bill{last("kestrel", ""), b}, []move{paid("2 Jun 10:00", 2000, "NEFT DR-1"), paid("5 Jun 10:00", 2300, "NEFT DR-2")}, at("6 Jun 09:00"))
+	if b.Status != Due {
+		t.Errorf("paid in parts to nobody in particular: %v", b.Status)
 	}
 }
 

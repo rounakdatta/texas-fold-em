@@ -126,21 +126,31 @@ bill is yours to look up.
 
 A bill opens when its statement reaches fold, and closes on proof:
 
-- the payments fold linked to the card since the statement cover it; or
+- the payments fold linked to the card since the statement cover it, all at
+  once or in parts; or
 - exactly the bill, to the paisa, left one of your bank accounts since the
   statement; or
+- payments to a card came to it since: in parts, or rounded up to the next
+  rupee, ten, hundred, thousand or ten thousand, no more than 5% over; or
 - you marked it as paid in fold's app; or
 - fold has it as paid, and knows of no payment that says otherwise.
 
 What the bank asks for is the bill less the refunds that have reached the card
 since, so paying that counts too.
 
-The second one matters: fold links what is paid through the bill network, and
-goes on counting a card paid from a UPI app as owed. Nothing weaker closes a
-bill:
+The second and third matter: fold links what is paid through the bill network,
+and goes on counting a card paid from a UPI app as owed. A UPI app's payment
+says it paid a card, but not which, so it is this card's by its amount alone:
+on its own or with others, it comes to what is left, or to that rounded up.
+Until the last part is in, the bill shows all of it as left, since a part
+alone could be any card's. A payee that only this card's bills were paid to
+before (the card's own app, say) pays a card too.
+
+Nothing weaker closes a bill:
 
 - a refund by itself;
-- an amount another card's bill asks for too;
+- an amount another card's bill asks for too, or parts that would pay another
+  card's unpaid bill as well;
 - a small or round amount, or a price (1,499), to someone who isn't a card;
 - a payment on the statement's own day, which the statement may have counted;
 - money that only went to another account of yours;
