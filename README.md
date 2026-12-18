@@ -126,39 +126,43 @@ bill is yours to look up.
 
 A bill opens when its statement reaches fold, and closes on proof:
 
-- the payments fold linked to the card since the statement cover it, all at
-  once or in parts; or
-- exactly the bill, to the paisa, left one of your bank accounts since the
-  statement; or
-- payments to a card came to it since: in parts, or rounded up to the next
-  rupee, ten, hundred, thousand or ten thousand, no more than 5% over; or
+- the payments fold linked to the card since the statement cover it; or
+- the bill left your bank accounts since the statement, at once or in two to
+  four parts, to the paisa or less than a rupee over (4,268 for 4,267.60); or
 - you marked it as paid in fold's app; or
 - fold has it as paid, and knows of no payment that says otherwise.
 
 What the bank asks for is the bill less the refunds that have reached the card
 since, so paying that counts too.
 
-The second and third matter: fold links what is paid through the bill network,
-and goes on counting a card paid from a UPI app as owed. A UPI app's payment
-says it paid a card, but not which, so it is this card's by its amount alone:
-on its own or with others, it comes to what is left, or to that rounded up.
-Until the last part is in, the bill shows all of it as left, since a part
-alone could be any card's. A payee that only this card's bills were paid to
-before (the card's own app, say) pays a card too.
+The second one matters: fold links what is paid through the bill network, and
+goes on counting a card paid from a UPI app as owed. A UPI app's payment says
+it paid a card, but not which, so it is this card's by its amount alone. Parts
+count once the last is in, if each went to a card (or to the card's own app,
+which has the card's name) and together they come to the bill. Until then the
+bill shows all of it as left: a part alone could be any card's.
+
+Paying more counts only when fold linked the payment to the card. A round
+amount a little over the bill (4,300 for 4,268) is just what a part of another
+card's payment looks like, so mark that one paid yourself.
 
 Nothing weaker closes a bill:
 
 - a refund by itself;
-- an amount another card's bill asks for too, or parts that would pay another
-  card's unpaid bill as well;
+- an amount another card's bill asks for too, or parts that are, or that come
+  to it;
 - a small or round amount, or a price (1,499), to someone who isn't a card;
+- parts that come to a round amount or a price, or one to someone who isn't a
+  card;
 - a payment on the statement's own day, which the statement may have counted;
 - money that only went to another account of yours;
 - any payment at all while the statement is missing: what fold saw spent isn't
   the bill.
 
 A payment that comes back within ten days opens its bill again, even one you
-marked as paid.
+marked as paid. For a bill that only your word or fold's says is paid, any
+payment to a card since its statement that comes back does: it may have been
+that bill's.
 
 fold reads the banks once a day, in the morning, so a payment shows the
 morning after. `payments_as_of` says how far that goes, and `as_of` when the
