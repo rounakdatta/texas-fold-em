@@ -147,7 +147,8 @@ Until then the bill shows all of it as left: an instalment alone could be any
 card's. A round one can't say which card it paid, so it counts only before the
 last, and not if one as much to a card came back: a later one may be that one
 paid again, or another card's. So pay the round ones first, or mark the bill
-paid yourself. Still, a round payment to another card, or to one fold doesn't
+paid yourself: your word holds unless a payment to a card since the statement
+comes back. Still, a round payment to another card, or to one fold doesn't
 know, made before the last looks just like this card's, and counts as one. So
 does one to anyone named like a card that fold names with one word (a card
 from a company that is its own bank).
