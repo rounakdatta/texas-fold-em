@@ -127,8 +127,9 @@ bill is yours to look up.
 A bill opens when its statement reaches fold, and closes on proof:
 
 - the payments fold linked to the card since the statement cover it; or
-- exactly the bill, to the paisa, left one of your bank accounts since the
-  statement; or
+- the bill left your bank accounts since the statement, at once or in two to
+  four instalments, to the paisa (to a card, its paise rounded up will do:
+  4,268 for 4,267.60); or
 - you marked it as paid in fold's app; or
 - fold has it as paid, and knows of no payment that says otherwise.
 
@@ -136,19 +137,49 @@ What the bank asks for is the bill less the refunds that have reached the card
 since, so paying that counts too.
 
 The second one matters: fold links what is paid through the bill network, and
-goes on counting a card paid from a UPI app as owed. Nothing weaker closes a
-bill:
+goes on counting a card paid from a UPI app as owed. A UPI app's payment says
+it paid a card, but not which, so it is this card's by its amount alone.
+Instalments count once the last is in: each went to a card (or to the card's
+own app, known by fold's name for the card, never the one you gave it), they
+come to the bill, and the last is a particular amount, as what is left after
+round ones is (5,000, then 4,168.67).
+Until then the bill shows all of it as left: an instalment alone could be any
+card's. A round one can't say which card it paid, so it counts only before the
+last, and not if one as much to a card came back: a later one may be that one
+paid again, or another card's. So pay the round ones first, or mark the bill
+paid yourself: your word holds unless a payment to a card since the statement
+comes back. Still, a round payment to another card, or to one fold doesn't
+know, made before the last looks just like this card's, and counts as one. So
+does one to anyone named like a card that fold names with one word (a card
+from a company that is its own bank).
+
+Paying more counts when fold linked the payment to the card. Otherwise only
+the bill with its paise rounded up does, paid to a card (anyone may be paid
+12,506), and not to a round hundred: 1,500 for 1,499.78 is just what an
+instalment to another card looks like. When you paid more than that (4,300
+for 4,268), mark the bill paid yourself.
+
+Nothing weaker closes a bill:
 
 - a refund by itself;
-- an amount another card's bill asks for too;
+- an amount another card's bill asks for too, even with its paise rounded up,
+  or instalments that are, or that come to it;
 - a small or round amount, or a price (1,499), to someone who isn't a card;
+- instalments whose last is round or a price, or one to someone who isn't a
+  card; or from among more than eight payments to cards, as some would add up
+  to the bill by chance;
 - a payment on the statement's own day, which the statement may have counted;
 - money that only went to another account of yours;
 - any payment at all while the statement is missing: what fold saw spent isn't
   the bill.
 
 A payment that comes back within ten days opens its bill again, even one you
-marked as paid.
+marked as paid. For a bill that only your word or fold's says is paid, any
+payment to a card since its statement that comes back does: it may have been
+that bill's. Then only payments close it, as above: as much paid again to a
+card may be another card's. One that comes back after the card's next
+statement counted it leaves the bill owing that much again, paid by no more
+than that (of fold's links, only one just as much).
 
 fold reads the banks once a day, in the morning, so a payment shows the
 morning after. `payments_as_of` says how far that goes, and `as_of` when the

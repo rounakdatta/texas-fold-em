@@ -404,6 +404,56 @@ func TestSync_CardNames(t *testing.T) {
 	}
 }
 
+// A payment in the card's own app carries the card's name as fold has it: not
+// the one its owner gave it, which may be a shop's.
+func TestSync_TheCardsOwnApp(t *testing.T) {
+	may := arrived("may", "2026-05-22", "2026-06-11", 4310.5)
+	to := func(id, at string, rupees float64, payee string) string {
+		return strings.Replace(debit(id, at, rupees, "UPI-"+strings.ToUpper(payee)+"-PAY@BANK-BANK0000001-112233445599-PAY"), "google india digital", payee, 1)
+	}
+	for _, c := range []struct {
+		name, nickname, payee string
+		want                  bills.Status
+	}{
+		{"paid in instalments in its own app", "", "Kestrel Sky Cards", bills.Paid},
+		{"one its owner named", "Wren", "Kestrel Sky Cards", bills.Paid},
+		{"at a shop with the name its owner gave it", "Wren", "Wren Stores", bills.Due},
+	} {
+		r := newRig(t)
+		r.fold.cards = strings.Replace(cardJSON("c1", "Sky", "null", may), `"nickname":null`, fmt.Sprintf(`"nickname":%q`, c.nickname), 1)
+		r.fold.txns = []string{to("b", "2026-06-06T16:00:00Z", 2310.5, c.payee), to("a", "2026-06-05T12:30:00Z", 2000, c.payee)}
+		if b := r.look(t, "2026-06-08T09:00:00Z").Bills[0]; b.Status != c.want {
+			t.Errorf("%s: %v, want %v", c.name, b.Status, c.want)
+		}
+	}
+}
+
+// A part paid before June's statement comes back after it, so June's doesn't
+// ask for it; then June is paid through the bill network. That pays June, not
+// May, which is owed the part, look after look.
+func TestSync_APartCameBackAndTheNextWasPaid(t *testing.T) {
+	r := newRig(t)
+	may, jun := arrived("may", "2026-05-22", "2026-06-11", 4268), arrived("jun", "2026-06-22", "2026-07-11", 6468)
+	part := debit("p1", "2026-06-19T04:30:00Z", 2000, "UPI-GOOGLE INDIA DIGITAL-GPAY-CREDITCARD@BANK-BANK0000001-112233445566-UPI")
+	rest := debit("p2", "2026-06-20T04:30:00Z", 2268, "UPI-GOOGLE INDIA DIGITAL-***********CARD@BANK-BANK0000001-112233445577-UPI")
+	back := strings.Replace(strings.Replace(debit("r1", "2026-06-24T04:30:00Z", 2000, "REV-UPI-112233445566-UPI"), "OUTGOING", "INCOMING", 1), `"merchant":{"name":"google india digital"},`, "", 1)
+	auto := strings.Replace(debit("a1", "2026-07-05T04:30:00Z", 6468, "BBPS-KESTREL CARD-998877665544"), `"linked_cc_account_id_for_bill":null`, `"linked_cc_account_id_for_bill":"c1"`, 1)
+
+	r.fold.cards, r.fold.txns = cardJSON("c1", "Sky", jun, may), []string{back, rest, part}
+	l := r.look(t, "2026-06-25T03:30:00Z")
+	if m, j := only(t, l, "may"), only(t, l, "jun"); m.Status != bills.Due || j.Status != bills.Due {
+		t.Errorf("25 Jun: may %v, jun %v; want due, due", m.Status, j.Status)
+	}
+	r.fold.cards = cardJSON("c1", "Sky", running("jul", "2026-07-22", 1500), jun)
+	r.fold.txns = append([]string{auto}, r.fold.txns...)
+	for _, now := range []string{"2026-07-06T03:30:00Z", "2026-07-06T03:45:00Z", "2026-07-20T03:30:00Z"} {
+		l = r.look(t, now)
+		if m, j := only(t, l, "may"), only(t, l, "jun"); m.Status != bills.Due || j.Status != bills.Paid {
+			t.Errorf("%s: may %v %v, jun %v; want due, paid", now, m.Status, m.Payments, j.Status)
+		}
+	}
+}
+
 // No statement comes for a card that is closed, or gone from fold: that is
 // nothing to look up. For one in use it is, spent on or not.
 func TestSync_ACardNoLongerUsed(t *testing.T) {

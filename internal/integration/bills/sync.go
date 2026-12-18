@@ -1,6 +1,7 @@
 package bills
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -112,7 +113,7 @@ func merge(bills []*Bill, cards []fold.Card, now time.Time) []*Bill {
 				}
 				bills = append(bills, b)
 			}
-			b.CardID, b.Name, b.StatementDate, b.Cycle = card.ID, cardName(card.Account), c.StatementDate, c
+			b.CardID, b.Name, b.Product, b.StatementDate, b.Cycle = card.ID, cardName(card.Account), product(card.Account), c.StatementDate, c
 			b.DueDate, b.MinimumPaise, b.Paise = dateOf(c.DueDate), paise(c.MinimumDue), paise(c.Spent)
 			if b.in() {
 				b.Paise = paise(c.TotalDue)
@@ -127,19 +128,23 @@ func merge(bills []*Bill, cards []fold.Card, now time.Time) []*Bill {
 }
 
 // cardName is what a person calls the card: the name they gave it in fold, or
-// the bank and the product — once, where they are the same word.
+// its product's.
 func cardName(a fold.Account) string {
-	name := strings.TrimSpace(a.Nickname)
-	if name == "" {
-		name = strings.TrimSpace(strings.TrimSuffix(a.Name, "****"+a.LastFour))
-		if maker, product, ok := strings.Cut(name, " "); ok && strings.EqualFold(maker, product) {
-			name = product
-		}
-	}
+	name := cmp.Or(strings.TrimSpace(a.Nickname), product(a))
 	if strings.HasSuffix(strings.ToLower(name), " card") {
 		return name
 	}
 	return name + " card"
+}
+
+// product is fold's name for the card: the bank and the product, once where
+// they are the same word.
+func product(a fold.Account) string {
+	name := strings.TrimSpace(strings.TrimSuffix(a.Name, "****"+a.LastFour))
+	if maker, product, ok := strings.Cut(name, " "); ok && strings.EqualFold(maker, product) {
+		return product
+	}
+	return name
 }
 
 // oldest is the day of the first statement whose payment is still in question.
